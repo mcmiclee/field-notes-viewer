@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>外景手帳</title></head><body><p id="status" role="status">正在開啟手帳…</p>
+<script>
+(async () => {
+ const message = document.getElementById('status');
+ const fragment = location.hash.slice(1);
+ if (!/^[\w-]{43}$/.test(fragment)) { message.textContent = '請使用收到的完整分享連結開啟手帳。'; return; }
+ try {
+   const bytes = Uint8Array.from(atob(fragment.replace(/-/g,'+').replace(/_/g,'/')+'='), c=>c.charCodeAt(0));
+   const key = await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
+   const response = await fetch('./plan.bin');
+   if (!response.ok) throw new Error();
+   const blob = new Uint8Array(await response.arrayBuffer());
+   const html = await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.slice(0,12)},key,blob.slice(12));
+   document.open();
+   document.write(new TextDecoder().decode(html));
+   document.close();
+ } catch { message.textContent='手帳開啟失敗，請檢查網路，並確認分享連結已完整複製。'; }
+})();
+</script></body></html>
